@@ -2,6 +2,8 @@
 
 An agent skill for AI coding assistants (Grok, Cursor, etc.) that **does not stop after the first fix**.
 
+This is a **skill** (markdown instructions + a tiny installer), not a platform or runtime.
+
 Most agent failures look like this:
 
 ```
@@ -16,32 +18,35 @@ define DONE → fix → evaluate (logs/tests/runtime) → not done? → fix → 
 
 Born from debugging a Telegram bot pipeline (yt-dlp → vision bridge → 27B synthesis) where every layer "worked" in isolation but the user still got *"I cannot watch YouTube"*.
 
-## Quick start
-
-### Grok / Cursor
-
-Copy the skill into your skills folder:
+## Install (one-liner from a clone)
 
 ```bash
-# User-wide (all projects)
-mkdir -p ~/.grok/skills/fix-evaluate-loop/references
-cp SKILL.md ~/.grok/skills/fix-evaluate-loop/
-cp references/hermes-telegram.md ~/.grok/skills/fix-evaluate-loop/references/
-
-# Or project-scoped
-mkdir -p .grok/skills/fix-evaluate-loop/references
-cp SKILL.md .grok/skills/fix-evaluate-loop/
-cp references/hermes-telegram.md .grok/skills/fix-evaluate-loop/references/
+git clone https://github.com/bentruongclub/fix-evaluate-loop.git
+cd fix-evaluate-loop
+chmod +x install.sh
+./install.sh                # → ~/.grok/skills/fix-evaluate-loop
+# ./install.sh --target cursor   # → ~/.cursor/skills/fix-evaluate-loop
+# ./install.sh --target project  # → ./.cursor/skills/fix-evaluate-loop
+# ./install.sh --target all
+# ./install.sh --dry-run
 ```
 
-Invoke:
+Then invoke:
 
 ```
 /fix-evaluate-loop Science Learner must analyze YouTube Shorts end-to-end without refusing
 /until-done <task + success criteria>
 ```
 
-### Any agent (manual)
+### Manual copy (if you prefer)
+
+```bash
+mkdir -p ~/.grok/skills/fix-evaluate-loop/references
+cp SKILL.md ~/.grok/skills/fix-evaluate-loop/
+cp references/hermes-telegram.md ~/.grok/skills/fix-evaluate-loop/references/
+```
+
+### Any agent (paste)
 
 Paste `SKILL.md` into your system prompt or read it at the start of a fix session. The agent must:
 
@@ -49,6 +54,10 @@ Paste `SKILL.md` into your system prompt or read it at the start of a fix sessio
 2. **Fix** one failure mode at a time
 3. **Evaluate** with independent evidence (not "I changed the file")
 4. Loop until all checklist items pass or report `BLOCKED`
+
+## Worked example
+
+See [EXAMPLES.md](./EXAMPLES.md) for the Hermes / YouTube Shorts round log (honest, checklist-driven).
 
 ## The loop
 
@@ -64,9 +73,12 @@ Cap: 8 rounds. Escalate after 5. `BLOCKED` if the same root cause repeats 3×.
 ## Files
 
 | File | Purpose |
-|------|---------|
+|------|--------|
 | `SKILL.md` | Full agent instructions (frontmatter + workflow) |
-| `references/hermes-telegram.md` | Example evaluation checklist for Hermes Telegram bots |
+| `install.sh` | Copy skill into local Grok/Cursor skill dirs |
+| `EXAMPLES.md` | One worked example with done checklist |
+| `references/hermes-telegram.md` | Evaluation checklist for Hermes Telegram bots |
+| `publish-to-github.sh` | Maintainer helper to publish the repo |
 
 ## vs other patterns
 
@@ -77,16 +89,6 @@ Cap: 8 rounds. Escalate after 5. `BLOCKED` if the same root cause repeats 3×.
 | **implement → review → fix** | New features with reviewer personas |
 
 Use **fix-evaluate-loop** when the system must *actually work*, not just compile.
-
-## Example round log
-
-```
-Round 1 — FIX: wire Qwen vision bridge like Gemma
-Round 1 — EVAL: synthesis runs, but 27B says "I cannot watch" → NOT_DONE
-
-Round 2 — FIX: strip YouTube URLs + vision-bridge guardrail
-Round 2 — EVAL: journal shows vision-bridge lane, analysis in reply → DONE
-```
 
 ## License
 
